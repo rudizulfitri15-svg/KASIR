@@ -30,7 +30,7 @@ button.del{background:#fee2e2;color:#dc2626;padding:6px;font-size:12px;width:aut
 .tabs button.on{background:#fff;color:#111}
 table{width:100%;font-size:13px;border-collapse:collapse}
 td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
-.bar{height:18px;border-radius:6px;background:linear-gradient(90deg,#22c55e,#a855f7);margin:4px 0}
+.bar{height:18px;border-radius:6px;margin:4px 0}
 #loginPage{max-width:400px;margin:60px auto}
 #mainPage{display:none}
 .struk{background:#fff;color:#111;padding:16px;border-radius:12px;font-family:monospace;font-size:13px}
@@ -40,7 +40,6 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 </head>
 <body>
 
-<!-- LOGIN -->
 <div id="loginPage">
 <h1>💰 KASIR KEUANGAN</h1><p class="sub">Silahkan Login Dulu</p><p class="by">BY RDZLFTR</p>
 <div class="card">
@@ -48,12 +47,11 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 <input id="user" placeholder="Username">
 <input id="pass" type="password" placeholder="Password">
 <button onclick="login()">MASUK 🚀</button>
-<p style="font-size:12px;color:#ddd;text-align:center">Default: user <b>admin</b> / pass <b>1234</b><br>Ganti di kode kalau mau!</p>
+<p style="font-size:12px;color:#ddd;text-align:center">Default: user <b>admin</b> / pass <b>1234</b></p>
 <p id="loginError" style="color:#fca5a5;text-align:center;display:none">Username / Password salah!</p>
 </div>
 </div>
 
-<!-- MAIN -->
 <div id="mainPage">
 <h1>💰 KASIR KEUANGAN</h1>
 <p class="sub">Pemasukan • Pengeluaran • Keuntungan</p>
@@ -69,11 +67,7 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 <p style="text-align:center;font-size:13px" id="infoHari"></p>
 </div>
 
-<div class="card">
-<h3>📊 Grafik Keuntungan 7 Hari Terakhir</h3>
-<div id="grafik"></div>
-</div>
-
+<!-- TAMBAH TRANSAKSI DI ATAS -->
 <div class="card">
 <h3>+ Tambah Transaksi</h3>
 <select id="jenis"><option value="masuk">✅ PEMASUKAN</option><option value="keluar">❌ PENGELUARAN</option></select>
@@ -81,6 +75,12 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 <input id="nominal" type="number" placeholder="Nominal: misal 50000">
 <input id="tgl" type="date">
 <button onclick="tambah()">SIMPAN ✨</button>
+</div>
+
+<!-- GRAFIK DI BAWAH -->
+<div class="card">
+<h3>📊 Grafik Keuntungan 7 Hari Terakhir</h3>
+<div id="grafik"></div>
 </div>
 
 <div class="tabs">
@@ -117,7 +117,6 @@ function rupiah(n){return 'Rp '+Number(n).toLocaleString('id-ID')}
 function login(){
   let u=document.getElementById('user').value;
   let p=document.getElementById('pass').value;
-  // GANTI USER & PASS DI SINI
   if(u=='admin' && p=='1234'){
     localStorage.setItem('kasir_login','1');
     localStorage.setItem('kasir_user',u);
@@ -180,7 +179,6 @@ function render(){
   let mHari=data.filter(d=>d.tgl==hariIni&&d.jenis=='masuk').reduce((a,b)=>a+b.nominal,0);
   let kHari=data.filter(d=>d.tgl==hariIni&&d.jenis=='keluar').reduce((a,b)=>a+b.nominal,0);
   document.getElementById('infoHari').innerText='Hari ini: Untung '+rupiah(mHari-kHari);
-  // Grafik 7 hari
   let gHtml='';
   for(let i=6;i>=0;i--){
     let d=new Date();d.setDate(d.getDate()-i);
