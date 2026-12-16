@@ -3,33 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KASIR KEUANGAN</title>
+<title>KASIR KEUANGAN - by rdzlftr</title>
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#f1f5f9;padding:12px;padding-bottom:80px}
-h1{text-align:center;font-size:22px;margin:8px 0}
-.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+*{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);background-attachment:fixed;padding:12px;padding-bottom:90px;color:#fff}
+h1{text-align:center;font-size:24px;margin:10px 0 2px;text-shadow:0 0 15px #a855f7;letter-spacing:1px}
+.sub{text-align:center;color:#c4b5fd;font-size:13px;margin:0 0 14px}
+.by{text-align:center;font-size:12px;color:#fbbf24;margin:-8px 0 14px;letter-spacing:2px;font-weight:bold}
+.card{background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 8px 25px rgba(0,0,0,.3)}
 .row{display:flex;gap:10px}
-.box{flex:1;text-align:center;padding:10px;border-radius:10px;color:#fff}
-.masuk{background:#16a34a}.keluar{background:#dc2626}.untung{background:#2563eb}
-.box small{display:block;font-size:12px;opacity:.9}
+.box{flex:1;text-align:center;padding:12px;border-radius:14px;color:#fff}
+.masuk{background:linear-gradient(135deg,#16a34a,#22c55e)}.keluar{background:linear-gradient(135deg,#dc2626,#ef4444)}.untung{background:linear-gradient(135deg,#2563eb,#a855f7)}
+.box small{display:block;font-size:11px;opacity:.9;letter-spacing:1px}
 .box b{font-size:17px}
-input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ddd;font-size:15px}
-button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer}
-button.del{background:#fee2e2;color:#dc2626;padding:6px;font-size:12px;width:auto}
-.item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;padding:10px;border-radius:10px;margin:6px 0}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.9);font-size:15px;color:#111}
+button{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:none;font-size:15px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:bold;cursor:pointer;box-shadow:0 4px 15px rgba(124,58,237,.5)}
+button.del{background:#fee2e2;color:#dc2626;padding:6px;font-size:12px;width:auto;box-shadow:none}
+.item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.95);color:#111;padding:10px;border-radius:12px;margin:6px 0}
 .item b{font-size:14px}.item small{color:#64748b}
 .plus{color:#16a34a}.minus{color:#dc2626}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{background:#e2e8f0;color:#111}
-.tabs button.on{background:#2563eb;color:#fff}
-table{width:100%;font-size:13px;border-collapse:collapse}
-td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+.tabs button{background:rgba(255,255,255,.2);color:#fff}
+.tabs button.on{background:#fff;color:#111}
+table{width:100%;font-size:13px;border-collapse:collapse;color:#fff}
+td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
+h3{margin:0 0 8px}
+.footer{text-align:center;color:#fbbf24;font-size:13px;margin-top:20px;letter-spacing:1px;font-weight:bold}
+.footer small{display:block;color:#a5b4fc;font-size:11px;letter-spacing:0}
 </style>
 </head>
 <body>
 <h1>💰 KASIR KEUANGAN</h1>
-<p style="text-align:center;color:#64748b;margin-top:-5px;font-size:13px">Pemasukan - Pengeluaran - Keuntungan</p>
+<p class="sub">Pemasukan • Pengeluaran • Keuntungan</p>
+<p class="by">BY RDZLFTR</p>
 
 <div class="card">
 <div class="row">
@@ -39,16 +45,16 @@ td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
 <div class="row" style="margin-top:10px">
 <div class="box untung"><small>SALDO / UNTUNG BERSIH</small><b id="tSaldo">Rp 0</b></div>
 </div>
-<p style="text-align:center;font-size:13px;color:#64748b" id="infoHari"></p>
+<p style="text-align:center;font-size:13px;color:#ddd" id="infoHari"></p>
 </div>
 
 <div class="card">
-<h3 style="margin:0 0 8px">+ Tambah Transaksi Kasir</h3>
+<h3>+ Tambah Transaksi Kasir</h3>
 <select id="jenis"><option value="masuk">✅ PEMASUKAN / JUALAN</option><option value="keluar">❌ PENGELUARAN / BELANJA</option></select>
-<input id="ket" placeholder="Keterangan: misal Jual HP, Beli Pulsa, Bayar Listrik">
+<input id="ket" placeholder="Keterangan: misal Jual HP, Beli Pulsa">
 <input id="nominal" type="number" placeholder="Nominal: misal 50000">
 <input id="tgl" type="date">
-<button onclick="tambah()">SIMPAN</button>
+<button onclick="tambah()">SIMPAN ✨</button>
 </div>
 
 <div class="tabs">
@@ -60,6 +66,8 @@ td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
 <div class="card" id="listHarian"></div>
 <div class="card" id="listBulanan" style="display:none"></div>
 <div class="card" id="listSemua" style="display:none"></div>
+
+<div class="footer">MADE BY RDZLFTR 🔥<small>KASIR KEUANGAN - FJBB Bangka Belitung</small></div>
 
 <script>
 let data = JSON.parse(localStorage.getItem('kasir_keuangan')||'[]');
