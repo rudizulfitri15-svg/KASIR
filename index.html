@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KASIR KEUANGAN - by rdzlftr</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#302b63">
 <style>
 *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
 body{margin:0;min-height:100vh;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);background-attachment:fixed;padding:12px;padding-bottom:90px;color:#fff}
@@ -19,6 +22,8 @@ h1{text-align:center;font-size:26px;margin:12px 0 2px;text-shadow:0 0 15px #a855
 input,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);font-size:15px;color:#111}
 button{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:none;font-size:15px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:bold;cursor:pointer}
 button.del{background:#fee2e2;color:#dc2626;padding:6px;font-size:12px;width:auto}
+.btn-excel{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.btn-backup{background:linear-gradient(135deg,#f59e0b,#f97316)}
 .item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.95);color:#111;padding:10px;border-radius:12px;margin:6px 0}
 .plus{color:#16a34a}.minus{color:#dc2626}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
@@ -34,6 +39,7 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 <h1>💰 KASIR KEUANGAN</h1>
 <p class="sub">Pemasukan • Pengeluaran • Keuntungan</p>
 <p class="by">BY RDZLFTR</p>
+
 <div class="card">
 <div class="row">
 <div class="box masuk"><small>PEMASUKAN</small><b id="tMasuk">Rp 0</b></div>
@@ -44,6 +50,7 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 </div>
 <p style="text-align:center;font-size:13px;color:#ddd" id="infoHari"></p>
 </div>
+
 <div class="card">
 <h3>+ Tambah Transaksi</h3>
 <select id="jenis"><option value="masuk">✅ PEMASUKAN</option><option value="keluar">❌ PENGELUARAN</option></select>
@@ -52,15 +59,26 @@ td,th{padding:8px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 <input id="tgl" type="date">
 <button onclick="tambah()">SIMPAN ✨</button>
 </div>
+
 <div class="tabs">
 <button id="btnHarian" class="on" onclick="showTab('harian')">Harian</button>
 <button id="btnBulanan" onclick="showTab('bulanan')">Bulanan</button>
 <button id="btnSemua" onclick="showTab('semua')">Semua</button>
 </div>
+
 <div class="card" id="listHarian"></div>
 <div class="card" id="listBulanan" style="display:none"></div>
 <div class="card" id="listSemua" style="display:none"></div>
+
+<div class="card" style="text-align:center">
+<h3>📥 Download Rekap</h3>
+<button class="btn-excel" onclick="downloadExcel()">DOWNLOAD EXCEL 📊</button>
+<button class="btn-backup" onclick="downloadBackup()">BACKUP DATA 💾</button>
+<p style="font-size:12px;color:#ddd">Excel bisa dibuka di HP & Laptop. Backup buat jaga-jaga kalau ganti HP.</p>
+</div>
+
 <div class="footer">MADE BY RDZLFTR 🔥<small>KASIR KEUANGAN</small></div>
+
 <script>
 let data = JSON.parse(localStorage.getItem('kasir_keuangan_v2')||'[]');
 document.getElementById('tgl').value = new Date().toISOString().slice(0,10);
@@ -77,6 +95,28 @@ function tambah(){
   render();
 }
 function hapus(i){if(confirm('Hapus?')){data.splice(i,1);localStorage.setItem('kasir_keuangan_v2',JSON.stringify(data));render();}}
+function downloadExcel(){
+  if(data.length==0){alert('Belum ada data!');return}
+  let csv = "Tanggal,Keterangan,Jenis,Nominal\n";
+  data.forEach(d=>{ csv += d.tgl+","+d.ket.replace(/,/g,' ')+","+(d.jenis=='masuk'?'Pemasukan':'Pengeluaran')+","+d.nominal+"\n"; });
+  let masuk=data.filter(d=>d.jenis=='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluar=data.filter(d=>d.jenis=='keluar').reduce((a,b)=>a+b.nominal,0);
+  csv += "\nTOTAL PEMASUKAN,,,"+masuk+"\n";
+  csv += "TOTAL PENGELUARAN,,,"+keluar+"\n";
+  csv += "SALDO / UNTUNG,,,"+(masuk-keluar)+"\n";
+  let blob = new Blob(["\uFEFF"+csv],{type:'text/csv'});
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'KASIR-KEUANGAN-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+function downloadBackup(){
+  let blob = new Blob([JSON.stringify(data)],{type:'application/json'});
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'BACKUP-KASIR-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
 function render(){
   let masuk=data.filter(d=>d.jenis=='masuk').reduce((a,b)=>a+b.nominal,0);
   let keluar=data.filter(d=>d.jenis=='keluar').reduce((a,b)=>a+b.nominal,0);
