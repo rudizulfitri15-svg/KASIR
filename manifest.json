@@ -1,0 +1,16 @@
+{
+  "name": "KASIR KEUANGAN",
+  "short_name": "KASIR",
+  "description": "KASIR KEUANGAN by rdzlftr",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f0c29",
+  "theme_color": "#302b63",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
