@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KASIR KEUANGAN</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;padding:12px;padding-bottom:80px}
+h1{text-align:center;font-size:22px;margin:8px 0}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.row{display:flex;gap:10px}
+.box{flex:1;text-align:center;padding:10px;border-radius:10px;color:#fff}
+.masuk{background:#16a34a}.keluar{background:#dc2626}.untung{background:#2563eb}
+.box small{display:block;font-size:12px;opacity:.9}
+.box b{font-size:17px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ddd;font-size:15px}
+button{background:#2563eb;color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.del{background:#fee2e2;color:#dc2626;padding:6px;font-size:12px;width:auto}
+.item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;padding:10px;border-radius:10px;margin:6px 0}
+.item b{font-size:14px}.item small{color:#64748b}
+.plus{color:#16a34a}.minus{color:#dc2626}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{background:#e2e8f0;color:#111}
+.tabs button.on{background:#2563eb;color:#fff}
+table{width:100%;font-size:13px;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+</style>
+</head>
+<body>
+<h1>💰 KASIR KEUANGAN</h1>
+<p style="text-align:center;color:#64748b;margin-top:-5px;font-size:13px">Pemasukan - Pengeluaran - Keuntungan</p>
+
+<div class="card">
+<div class="row">
+<div class="box masuk"><small>PEMASUKAN</small><b id="tMasuk">Rp 0</b></div>
+<div class="box keluar"><small>PENGELUARAN</small><b id="tKeluar">Rp 0</b></div>
+</div>
+<div class="row" style="margin-top:10px">
+<div class="box untung"><small>SALDO / UNTUNG BERSIH</small><b id="tSaldo">Rp 0</b></div>
+</div>
+<p style="text-align:center;font-size:13px;color:#64748b" id="infoHari"></p>
+</div>
+
+<div class="card">
+<h3 style="margin:0 0 8px">+ Tambah Transaksi Kasir</h3>
+<select id="jenis"><option value="masuk">✅ PEMASUKAN / JUALAN</option><option value="keluar">❌ PENGELUARAN / BELANJA</option></select>
+<input id="ket" placeholder="Keterangan: misal Jual HP, Beli Pulsa, Bayar Listrik">
+<input id="nominal" type="number" placeholder="Nominal: misal 50000">
+<input id="tgl" type="date">
+<button onclick="tambah()">SIMPAN</button>
+</div>
+
+<div class="tabs">
+<button id="btnHarian" class="on" onclick="showTab('harian')">Harian</button>
+<button id="btnBulanan" onclick="showTab('bulanan')">Rekap Bulanan</button>
+<button id="btnSemua" onclick="showTab('semua')">Semua</button>
+</div>
+
+<div class="card" id="listHarian"></div>
+<div class="card" id="listBulanan" style="display:none"></div>
+<div class="card" id="listSemua" style="display:none"></div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('kasir_keuangan')||'[]');
+document.getElementById('tgl').value = new Date().toISOString().slice(0,10);
+function rupiah(n){return 'Rp '+Number(n).toLocaleString('id-ID')}
+function tambah(){
+  let j=document.getElementById('jenis').value;
+  let k=document.getElementById('ket').value;
+  let n=Number(document.getElementById('nominal').value);
+  let t=document.getElementById('tgl').value;
+  if(!k||!n||!t){alert('Isi semua dulu!');return}
+  data.unshift({jenis:j,ket:k,nominal:n,tgl:t});
+  localStorage.setItem('kasir_keuangan',JSON.stringify(data));
+  document.getElementById('ket').value='';document.getElementById('nominal').value='';
+  render();
+}
+function hapus(i){if(confirm('Hapus transaksi ini?')){data.splice(i,1);localStorage.setItem('kasir_keuangan',JSON.stringify(data));render();}}
+function render(){
+  let masuk=data.filter(d=>d.jenis=='masuk').reduce((a,b)=>a+b.nominal,0);
+  let keluar=data.filter(d=>d.jenis=='keluar').reduce((a,b)=>a+b.nominal,0);
+  document.getElementById('tMasuk').innerText=rupiah(masuk);
+  document.getElementById('tKeluar').innerText=rupiah(keluar);
+  document.getElementById('tSaldo').innerText=rupiah(masuk-keluar);
+  let hariIni=new Date().toISOString().slice(0,10);
+  let mHari=data.filter(d=>d.tgl==hariIni&&d.jenis=='masuk').reduce((a,b)=>a+b.nominal,0);
+  let kHari=data.filter(d=>d.tgl==hariIni&&d.jenis=='keluar').reduce((a,b)=>a+b.nominal,0);
+  document.getElementById('infoHari').innerText='Hari ini ('+hariIni+') : Untung '+rupiah(mHari-kHari)+' | Masuk '+rupiah(mHari)+' - Keluar '+rupiah(kHari);
+  let byTgl={};
+  data.forEach(d=>{if(!byTgl[d.tgl])byTgl[d.tgl]={m:0,k:0}; if(d.jenis=='masuk')byTgl[d.tgl].m+=d.nominal; else byTgl[d.tgl].k+=d.nominal});
+  let hHtml='<h3>Keuntungan Harian</h3><table><tr><th>Tanggal</th><th>Masuk</th><th>Keluar</th><th>Untung</th></tr>';
+  Object.keys(byTgl).sort().reverse().forEach(t=>{hHtml+='<tr><td>'+t+'</td><td>'+rupiah(byTgl[t].m)+'</td><td>'+rupiah(byTgl[t].k)+'</td><td><b>'+rupiah(byTgl[t].m-byTgl[t].k)+'</b></td></tr>'});
+  hHtml+='</table>'; document.getElementById('listHarian').innerHTML=hHtml;
+  let byBulan={};
+  data.forEach(d=>{let b=d.tgl.slice(0,7); if(!byBulan[b])byBulan[b]={m:0,k:0}; if(d.jenis=='masuk')byBulan[b].m+=d.nominal; else byBulan[b].k+=d.nominal});
+  let bHtml='<h3>Rekap Bulanan</h3><table><tr><th>Bulan</th><th>Masuk</th><th>Keluar</th><th>Untung</th></tr>';
+  Object.keys(byBulan).sort().reverse().forEach(b=>{bHtml+='<tr><td>'+b+'</td><td>'+rupiah(byBulan[b].m)+'</td><td>'+rupiah(byBulan[b].k)+'</td><td><b>'+rupiah(byBulan[b].m-byBulan[b].k)+'</b></td></tr>'});
+  bHtml+='</table>'; document.getElementById('listBulanan').innerHTML=bHtml;
+  let sHtml='<h3>Semua Transaksi</h3>';
+  if(data.length==0) sHtml+='<p>Belum ada transaksi</p>';
+  data.forEach((d,i)=>{sHtml+='<div class="item"><div><b>'+d.ket+'</b><br><small>'+d.tgl+' - '+(d.jenis=='masuk'?'Pemasukan':'Pengeluaran')+'</small></div><div style="text-align:right"><b class="'+(d.jenis=='masuk'?'plus':'minus')+'">'+(d.jenis=='masuk'?'+ ':'- ')+rupiah(d.nominal)+'</b><br><button class="del" onclick="hapus('+i+')">Hapus</button></div></div>'});
+  document.getElementById('listSemua').innerHTML=sHtml;
+}
+function showTab(t){
+  document.getElementById('listHarian').style.display=t=='harian'?'block':'none';
+  document.getElementById('listBulanan').style.display=t=='bulanan'?'block':'none';
+  document.getElementById('listSemua').style.display=t=='semua'?'block':'none';
+  document.getElementById('btnHarian').className=t=='harian'?'on':'';
+  document.getElementById('btnBulanan').className=t=='bulanan'?'on':'';
+  document.getElementById('btnSemua').className=t=='semua'?'on':'';
+}
+render();
+</script>
+</body>
+</html>
