@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KASIR V3 - INDOMARET STYLE</title>
+<title>KASIR V3 - Sistem Kasir Minimarket</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
 body{margin:0;background:#f1f5f9;color:#111;padding-bottom:80px}
@@ -16,7 +17,6 @@ header p{margin:2px 0 0;font-size:12px;opacity:.95}
 .tabs button.on{background:#0057a8;color:#fff}
 .scan-box{background:#0057a8;border-radius:14px;padding:14px;margin:12px;color:#fff;text-align:center}
 .scan-box input{font-size:20px;text-align:center;letter-spacing:2px;font-weight:bold;padding:14px;border:3px solid #fbbf24;border-radius:12px}
-.scan-box small{opacity:.9}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{border:1px solid #e2e8f0;border-radius:14px;padding:10px;text-align:center}
 .item img{width:100%;height:80px;object-fit:cover;border-radius:10px;background:#f1f5f9}
@@ -43,12 +43,24 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 .kategori{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
 .kategori button{padding:7px 12px;border-radius:20px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:bold;white-space:nowrap}
 .kategori button.on{background:#0057a8;color:#fff;border-color:#0057a8}
-.notif-scan{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 18px;border-radius:20px;font-weight:bold;z-index:50;display:none;box-shadow:0 4px 15px rgba(0,0,0,.3)}
+.notif-scan{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 18px;border-radius:20px;font-weight:bold;z-index:60;display:none;box-shadow:0 4px 15px rgba(0,0,0,.3)}
+#kameraModal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#reader{width:100%;max-width:400px;background:#fff;border-radius:14px;overflow:hidden}
+#reader video{width:100%!important}
 </style>
 </head>
 <body>
 
 <div id="notif-scan"></div>
+
+<!-- MODAL KAMERA SCAN -->
+<div id="kameraModal">
+<h2 style="color:#fff;margin:0 0 8px">📷 ARAHKAN KE BARCODE</h2>
+<p style="color:#fff;font-size:13px;text-align:center;margin:0 0 12px">Arahkan kamera HP ke barcode di kemasan.<br>Otomatis ke-scan kalau udah pas!</p>
+<div id="reader"></div>
+<p id="kameraStatus" style="color:#fbbf24;font-size:13px;margin:10px 0">Membuka kamera...</p>
+<button class="btn btn-merah" style="max-width:400px" onclick="tutupKamera()">❌ TUTUP KAMERA</button>
+</div>
 
 <div id="loginPage">
 <div class="login-box">
@@ -60,7 +72,7 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 </div>
 </div>
 
-<header><h1>🏪 KASIR V3 <span id="roleBadge" style="font-size:11px;background:#fbbf24;color:#000;padding:3px 8px;border-radius:10px"></span></h1><p id="namaTokoHeader">TOKO RDZLFTR</p><p id="tglHari" style="font-size:11px"></p></header>
+<header><h1>🏪 KASIR V3 <span id="roleBadge" style="font-size:11px;background:#fbbf24;color:#000;padding:3px 8px;border-radius:10px"></span></h1><p id="namaTokoHeader">MINIMARKET</p><p id="tglHari" style="font-size:11px"></p></header>
 
 <div class="tabs">
 <button class="on" onclick="showTab('kasir',this)">🛒 KASIR</button>
@@ -69,7 +81,6 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 <button onclick="showTab('pengaturan',this)">⚙️ SETTING</button>
 </div>
 
-<!-- KASIR -->
 <div id="tab-kasir">
 <div class="card">
 <div class="stat">
@@ -79,12 +90,14 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 </div>
 </div>
 
-<!-- SCAN BARCODE ALA INDOMARET -->
 <div class="scan-box">
 <div style="font-size:18px;font-weight:bold">📷 SCAN BARCODE</div>
-<small>Scan / ketik barcode lalu Enter - barang langsung masuk!</small>
+<small>Scan pake kamera / ketik manual lalu Enter</small>
 <input id="scanInput" placeholder="Scan barcode disini..." inputmode="numeric" onkeydown="if(event.key==='Enter') scanBarcode()">
-<div class="row" style="margin-top:8px"><button class="btn btn-kuning" style="color:#000" onclick="scanBarcode()">🔍 CARI / SCAN</button><button class="btn" style="background:#fff;color:#0057a8" onclick="fokusScan()">📷 FOKUS SCAN</button></div>
+<div class="row" style="margin-top:8px">
+<button class="btn btn-kuning" style="color:#000" onclick="bukaKamera()">📷 BUKA KAMERA SCAN</button>
+<button class="btn" style="background:#fff;color:#0057a8" onclick="scanBarcode()">🔍 CARI</button>
+</div>
 <p id="scanInfo" style="font-size:12px;margin:6px 0 0;min-height:16px"></p>
 </div>
 
@@ -108,7 +121,7 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:20px;margin:12px 0;padding:10px;background:#fef3c7;border-radius:10px"><span>TOTAL:</span><span id="totalBayar" style="color:#e31837">Rp 0</span></div>
 <div class="row"><input id="bayarInput" type="number" placeholder="Uang dibayar" oninput="hitungKembalian()"><input id="kembalianInput" placeholder="Kembalian" disabled></div>
 <div class="row" style="margin-top:6px"><button class="btn" style="background:#fbbf24;color:#000" onclick="uangPas()">💵 UANG PAS</button><button class="btn btn-abu" onclick="tambahUang(50000)">50rb</button><button class="btn btn-abu" onclick="tambahUang(100000)">100rb</button></div>
-<div class="row"><button class="btn btn-hijau" onclick="checkout()" style="font-size:16px;padding:14px">✅ BAYAR [Enter]</button><button class="btn btn-merah" onclick="batalKeranjang()">🗑️ BATAL</button></div>
+<div class="row"><button class="btn btn-hijau" onclick="checkout()" style="font-size:16px;padding:14px">✅ BAYAR</button><button class="btn btn-merah" onclick="batalKeranjang()">🗑️ BATAL</button></div>
 </div>
 
 <div class="card hidden" id="strukCard">
@@ -119,33 +132,30 @@ input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px
 </div>
 </div>
 
-<!-- STOK -->
 <div id="tab-stok" class="hidden">
 <div class="card" style="border:2px solid #0057a8">
 <h3 style="color:#0057a8">➕ Tambah Barang Baru + Barcode</h3>
-<input id="barcodeBaru" placeholder="📷 Barcode (cth: 8991234567890) - Scan / ketik">
+<div class="row"><input id="barcodeBaru" placeholder="📷 Barcode (cth: 8991234567890)"><button class="btn btn-kuning" style="width:auto;padding:10px 14px;color:#000" onclick="bukaKameraUntukStok()">📷 SCAN</button></div>
 <input id="namaBaru" placeholder="Nama barang (cth: Indomie Goreng)">
 <div class="row"><input id="hargaBaru" type="number" placeholder="Harga jual"><input id="modalBaru" type="number" placeholder="Harga modal"></div>
 <div class="row"><input id="stokBaru" type="number" placeholder="Stok awal"><select id="kategoriBaru"><option>Makanan</option><option>Minuman</option><option>Snack</option><option>Rokok</option><option>Lainnya</option></select></div>
 <input id="imgBaru" placeholder="Link foto (opsional)">
 <button class="btn btn-biru" onclick="tambahBarang()">+ SIMPAN BARANG</button>
-<p style="font-size:11px;color:#64748b">Tips: Barcode bisa dilihat di belakang kemasan produk, angka di bawah garis-garis hitam.</p>
+<p style="font-size:11px;color:#64748b">Tips: Klik 📷 SCAN buat isi barcode otomatis pake kamera!</p>
 </div>
 <div class="card"><h3>📦 Daftar Stok & Barcode</h3><input id="cariStok" placeholder="🔍 Cari barang / barcode..." oninput="renderStok()"><div id="listStok" style="margin-top:10px"></div></div>
 </div>
 
-<!-- LAPORAN -->
 <div id="tab-laporan" class="hidden">
 <div class="card"><h3>📊 Omzet 7 Hari Terakhir</h3><div id="grafik"></div></div>
 <div class="card"><h3>🏆 Barang Terlaris</h3><div id="terlaris"></div></div>
 <div class="card"><h3>🧾 Riwayat Transaksi</h3><div id="riwayat"></div><button class="btn btn-merah" onclick="hapusRiwayat()">Hapus Semua Riwayat</button></div>
 </div>
 
-<!-- PENGATURAN -->
 <div id="tab-pengaturan" class="hidden">
-<div class="card"><h3>🏪 Nama Toko</h3><input id="namaTokoInput" value="TOKO RDZLFTR"><button class="btn btn-biru" onclick="simpanToko()">SIMPAN NAMA TOKO</button></div>
+<div class="card"><h3>🏪 Nama Toko</h3><input id="namaTokoInput" placeholder="Contoh: Toko Berkah Jaya"><button class="btn btn-biru" onclick="simpanToko()">SIMPAN NAMA TOKO</button><p style="font-size:11px;color:#64748b">Nama ini yang muncul di header & struk. Isi sesuai nama toko pembeli.</p></div>
 <div class="card"><h3>🔐 Ganti PIN</h3><input id="pinOwnerBaru" placeholder="PIN Owner baru"><input id="pinKasirBaru" placeholder="PIN Kasir baru"><button class="btn btn-biru" onclick="gantiPin()">GANTI PIN</button></div>
-<div class="card"><h3>📥 Contoh Barcode Buat Tes</h3><p style="font-size:12px">Belum punya scanner? Klik ini buat nambah 5 barang contoh dengan barcode, buat ngetes scan:</p><button class="btn btn-kuning" style="color:#000" onclick="isiContohBarcode()">ISI 5 BARANG CONTOH BARCODE</button></div>
+<div class="card"><h3>📥 Contoh Barcode Buat Tes</h3><p style="font-size:12px">Belum punya scanner? Klik ini buat nambah 5 barang contoh dengan barcode, buat ngetes kamera scan:</p><button class="btn btn-kuning" style="color:#000" onclick="isiContohBarcode()">ISI 5 BARANG CONTOH BARCODE</button></div>
 <div class="card"><h3>⚠️ Reset</h3><button class="btn btn-merah" onclick="resetSemua()">RESET SEMUA DATA (Mulai dari 0 lagi)</button><button class="btn btn-abu" onclick="logout()">LOGOUT</button></div>
 </div>
 
@@ -154,10 +164,13 @@ let rupiah=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 let todayStr=()=>new Date().toISOString().slice(0,10);
 let data=JSON.parse(localStorage.getItem('kasir_indomaret')||'null');
 if(!data){
- data={namaToko:'TOKO RDZLFTR', pinOwner:'1234', pinKasir:'0000', role:'Owner', barang:[], transaksi:[], omzetHarian:{}};
+ data={namaToko:'MINIMARKET', pinOwner:'1234', pinKasir:'0000', role:'Owner', barang:[], transaksi:[], omzetHarian:{}};
  localStorage.setItem('kasir_indomaret',JSON.stringify(data));
 }
+// Hapus sisa nama lama kalau masih ada
+if(data.namaToko && data.namaToko.toUpperCase().includes('RDZLFTR')){data.namaToko='MINIMARKET';localStorage.setItem('kasir_indomaret',JSON.stringify(data));}
 let keranjang={}; let filterKat='Semua';
+let html5QrCode=null; let kameraUntukStok=false; let sedangScan=false;
 function save(){localStorage.setItem('kasir_indomaret',JSON.stringify(data));}
 function login(){
  let pin=document.getElementById('pinInput').value;
@@ -167,14 +180,67 @@ function login(){
 }
 function masuk(){document.getElementById('loginPage').style.display='none';document.getElementById('roleBadge').innerText=data.role;renderAll();setTimeout(fokusScan,300);}
 function logout(){location.reload();}
-function fokusScan(){let el=document.getElementById('scanInput');el.focus();el.select();}
+function fokusScan(){let el=document.getElementById('scanInput');if(el) {el.focus();el.select();}}
 function showTab(id,btn){['kasir','stok','laporan','pengaturan'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));document.getElementById('tab-'+id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(id=='kasir')setTimeout(fokusScan,100);}
 function filterKategori(k,btn){filterKat=k;document.querySelectorAll('.kategori button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderBarang();}
 function showNotif(txt,ok=true){
  let n=document.getElementById('notif-scan');n.innerText=txt;n.style.background=ok?'#16a34a':'#e31837';n.style.display='block';setTimeout(()=>n.style.display='none',1500);
 }
 function bunyi(ok=true){try{let ctx=new (window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator();let g=ctx.createGain();o.type='sine';o.frequency.value=ok?880:200;g.gain.value=.15;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.12);}catch(e){}}
-// === SCAN BARCODE ===
+
+// ===== KAMERA SCAN =====
+async function bukaKamera(){
+ kameraUntukStok=false;
+ document.getElementById('kameraModal').style.display='flex';
+ document.getElementById('kameraStatus').innerText='Membuka kamera... Izinkan akses kamera ya!';
+ try{
+  html5QrCode=new Html5Qrcode("reader");
+  await html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:140},aspectRatio:1.0},
+   (decodedText)=>{
+    if(sedangScan) return; sedangScan=true;
+    document.getElementById('kameraStatus').innerText='✅ Ke-scan: '+decodedText;
+    bunyi(true);
+    setTimeout(async()=>{
+      await tutupKamera();
+      document.getElementById('scanInput').value=decodedText;
+      scanBarcode();
+      sedangScan=false;
+    },400);
+   },
+   (err)=>{});
+  document.getElementById('kameraStatus').innerText='📷 Kamera aktif! Arahkan ke barcode...';
+ }catch(e){
+  document.getElementById('kameraStatus').innerText='❌ Kamera gagal dibuka. Pastikan pakai HTTPS & izinkan kamera. Error: '+e;
+ }
+}
+async function bukaKameraUntukStok(){
+ kameraUntukStok=true;
+ document.getElementById('kameraModal').style.display='flex';
+ document.getElementById('kameraStatus').innerText='Membuka kamera untuk isi barcode barang...';
+ try{
+  html5QrCode=new Html5Qrcode("reader");
+  await html5QrCode.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:140}},
+   async (decodedText)=>{
+    if(sedangScan) return; sedangScan=true;
+    document.getElementById('kameraStatus').innerText='✅ Ke-scan: '+decodedText;
+    bunyi(true);
+    setTimeout(async()=>{
+      await tutupKamera();
+      document.getElementById('barcodeBaru').value=decodedText;
+      showNotif('✅ Barcode '+decodedText+' terisi!');
+      sedangScan=false;
+    },400);
+   },()=>{});
+ }catch(e){document.getElementById('kameraStatus').innerText='❌ Kamera gagal: '+e;}
+}
+async function tutupKamera(){
+ document.getElementById('kameraModal').style.display='none';
+ if(html5QrCode){
+  try{await html5QrCode.stop(); await html5QrCode.clear();}catch(e){}
+  html5QrCode=null;
+ }
+ document.getElementById('reader').innerHTML='';
+}
 function scanBarcode(){
  let kode=document.getElementById('scanInput').value.trim();
  if(!kode){document.getElementById('scanInfo').innerText='Scan / ketik barcode dulu!';return}
@@ -195,7 +261,7 @@ function renderBarang(){
   let stokTxt=b.stok==0?'HABIS':b.stok<=5?'TIPIS: '+b.stok:'Stok: '+b.stok;
   html+='<div class="item"><img src="'+b.img+'"><b>'+b.nama+'</b><small>'+rupiah(b.harga)+' | '+b.kategori+'</small><br><small style="font-size:11px;color:#0057a8">📷 '+b.barcode+'</small><br><span class="stok '+stokCls+'">'+stokTxt+'</span><br><button class="btn btn-hijau" style="margin-top:6px;padding:7px" onclick="tambahKeranjang('+b.id+')" '+(b.stok==0?'disabled':'')+'>+ TAMBAH</button></div>';
  });
- document.getElementById('listBarang').innerHTML=html||'<div style="grid-column:1/3;text-align:center;padding:20px;color:#94a3b8"><div style="font-size:40px">📦</div><b>Toko masih kosong!</b><br>Tambah barang dulu di menu 📦 STOK & BARCODE<br>atau klik ISI CONTOH di Setting buat ngetes.</div>';
+ document.getElementById('listBarang').innerHTML=html||'<div style="grid-column:1/3;text-align:center;padding:20px;color:#94a3b8"><div style="font-size:40px">📦</div><b>Toko masih kosong!</b><br>Tambah barang dulu di menu 📦 STOK & BARCODE</div>';
 }
 function tambahKeranjang(id){
  let b=data.barang.find(x=>x.id==id);
@@ -242,7 +308,7 @@ function tambahBarang(){
  let kategori=document.getElementById('kategoriBaru').value;
  let img=document.getElementById('imgBaru').value||'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=300&q=80';
  if(!nama||!harga||!barcode){alert('Isi Barcode, Nama & Harga dulu!');return}
- if(data.barang.find(b=>String(b.barcode)==barcode)){alert('Barcode '+barcode+' udah ada! Pake barcode lain.');return}
+ if(data.barang.find(b=>String(b.barcode)==barcode)){alert('Barcode '+barcode+' udah ada!');return}
  data.barang.push({id:Date.now(),barcode,nama,harga,modal,stok,kategori,img});
  ['barcodeBaru','namaBaru','hargaBaru','modalBaru','stokBaru','imgBaru'].forEach(id=>document.getElementById(id).value='');
  save();renderAll();alert('✅ Barang ditambah! Sekarang bisa di-scan!');
@@ -286,12 +352,10 @@ function renderLaporan(){
  document.getElementById('riwayat').innerHTML=rHtml||'Belum ada transaksi';
 }
 function hapusRiwayat(){if(confirm('Hapus semua riwayat?')){data.transaksi=[];data.omzetHarian={};save();renderAll();}}
-function simpanToko(){data.namaToko=document.getElementById('namaTokoInput').value||'TOKO RDZLFTR';document.getElementById('namaTokoHeader').innerText=data.namaToko;save();alert('Nama toko disimpan!');}
+function simpanToko(){let v=document.getElementById('namaTokoInput').value.trim();data.namaToko=v||'MINIMARKET';document.getElementById('namaTokoHeader').innerText=data.namaToko;save();alert('Nama toko disimpan jadi: '+data.namaToko);}
 function gantiPin(){let o=document.getElementById('pinOwnerBaru').value;let k=document.getElementById('pinKasirBaru').value;if(o)data.pinOwner=o;if(k)data.pinKasir=k;save();alert('PIN diganti!');}
-function resetSemua(){if(confirm('Yakin reset SEMUA data? Toko jadi kosong lagi!')){localStorage.removeItem('kasir_indomaret');location.reload();}}
-function renderAll(){renderBarang();renderKeranjang();renderStok();renderLaporan();document.getElementById('namaTokoInput').value=data.namaToko;document.getElementById('namaTokoHeader').innerText=data.namaToko;document.getElementById('tglHari').innerText=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
-// Enter di mana aja di kasir = bayar kalau keranjang ada isi
-document.addEventListener('keydown',e=>{if(e.key==='Enter' && !document.getElementById('loginPage').style.display && document.getElementById('tab-kasir').offsetParent!==null && document.activeElement.id!=='scanInput' && document.activeElement.id!=='cariBarang'){if(Object.keys(keranjang).length>0 && !document.getElementById('bayarInput').value) document.getElementById('bayarInput').focus();}});
+function resetSemua(){if(confirm('Yakin reset SEMUA data?')){localStorage.removeItem('kasir_indomaret');location.reload();}}
+function renderAll(){renderBarang();renderKeranjang();renderStok();renderLaporan();document.getElementById('namaTokoInput').value=data.namaToko=='MINIMARKET'?'':data.namaToko;document.getElementById('namaTokoHeader').innerText=data.namaToko;document.getElementById('tglHari').innerText=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
 renderAll();
 </script>
 </body>
